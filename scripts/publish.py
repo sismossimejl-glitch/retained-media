@@ -74,6 +74,11 @@ def main():
         me = call("GET", IG, fields="username,media_count")
         lim = call("GET", f"{IG}/content_publishing_limit", fields="quota_usage,config")
         print("Connected:", me.get("username"), "| posts:", me.get("media_count"), "| limit:", json.dumps(lim))
+        try:
+            code = urllib.request.urlopen(f"{BASE}/README.md", timeout=20).status
+        except Exception as e:
+            code = str(e)
+        print("Media hosting (GitHub Pages):", BASE, "->", code)
         return
     now = datetime.datetime.now(datetime.timezone.utc)
     changed = False
