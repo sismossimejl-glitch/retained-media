@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "publish or check"
+        description: "publish, check or insights"
         default: "check"
 permissions:
   contents: write

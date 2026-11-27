@@ -67,9 +67,39 @@ def publish(folder, meta):
     res = call("POST", f"{IG}/media_publish", creation_id=cid)
     return res["id"]
 
+def safe(path, **params):
+    try:
+        return call("GET", path, **params)
+    except SystemExit as e:
+        return {"error": str(e)[:200]}
+
+def insights():
+    me = call("GET", IG, fields="username,followers_count,follows_count,media_count")
+    print(f"Account @{me.get('username')}: {me.get('followers_count')} followers, {me.get('media_count')} posts")
+    media = call("GET", f"{IG}/media", fields="id,caption,timestamp,media_type,like_count,comments_count,permalink", limit=25).get("data", [])
+    metrics = ["views", "reach", "saved", "shares", "likes", "comments", "total_interactions", "profile_visits", "follows"]
+    for m in media:
+        vals = {}
+        for k in metrics:
+            r = safe(f"{m['id']}/insights", metric=k)
+            d = r.get("data")
+            if d:
+                v = d[0].get("values", [{}])[0].get("value", d[0].get("total_value", {}).get("value"))
+                vals[k] = v
+        title = (m.get("caption") or "").split("\n")[0][:60]
+        print(f"\nPOST {m['timestamp'][:16]} {m['media_type']} | {title}")
+        print("  ", json.dumps(vals))
+    for k in ["reach", "views", "profile_views", "follows_and_unfollows", "accounts_engaged"]:
+        r = safe(f"{IG}/insights", metric=k, period="day", metric_type="total_value")
+        d = r.get("data")
+        print(f"ACCOUNT {k} (last day):", d[0].get("total_value", {}).get("value") if d else r.get("error"))
+
 def main():
     if not TOKEN or not IG:
         raise SystemExit("Missing IG_TOKEN or IG_USER_ID secret.")
+    if MODE == "insights":
+        insights()
+        return
     if MODE == "check":
         me = call("GET", IG, fields="username,media_count")
         lim = call("GET", f"{IG}/content_publishing_limit", fields="quota_usage,config")
