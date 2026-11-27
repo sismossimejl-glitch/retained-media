@@ -1,0 +1,32 @@
+name: publish
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "publish or check"
+        default: "check"
+permissions:
+  contents: write
+  pages: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish due posts
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          MEDIA_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: python3 scripts/publish.py ${{ github.event.inputs.mode || 'publish' }}
+      - name: Save status
+        run: |
+          git config user.name "retained-publisher"
+          git config user.email "actions@users.noreply.github.com"
+          git add posts/*/post.json || true
+          git diff --cached --quiet || (git commit -m "Update publish status" && git push)
